@@ -1,10 +1,14 @@
 const bots = /bot\b|crawler|spider|preview|headless|lighthouse|facebookexternalhit|whatsapp|curl\/|wget\/|python-requests/i;
 
+function matches(host, hostname) {
+  return Array.isArray(hostname) ? hostname.includes(host) : hostname === host;
+}
+
 function source(referer, { hostname, internalHosts = [] }) {
   if (!referer || !URL.canParse(referer)) return 'direct';
   const host = new URL(referer).hostname;
   if (!host || host.startsWith('[') || /\.\d+$/.test(host)) return 'direct';
-  return host === hostname || internalHosts.includes(host) ? 'internal' : host;
+  return matches(host, hostname) || internalHosts.includes(host) ? 'internal' : host;
 }
 
 function device(ua) {
@@ -16,7 +20,7 @@ export function recordPage(request, response, dataset, options) {
   if (request.method !== 'GET' || response.status !== 200) return;
   if (!response.headers.get('content-type')?.startsWith('text/html')) return;
   const { hostname, pathname } = new URL(request.url);
-  if (hostname !== options.hostname) return;
+  if (!matches(hostname, options.hostname)) return;
 
   const headers = request.headers;
   const mode = headers.get('sec-fetch-mode');
@@ -27,10 +31,13 @@ export function recordPage(request, response, dataset, options) {
 
   const ua = headers.get('user-agent');
   if (!ua || bots.test(ua) || request.cf?.botManagement?.verifiedBot) return;
-  const referrer = source(headers.get('referer'), options);
   try {
+    if (options.filter && !options.filter(request, response)) return;
+    const page = options.page ? options.page(pathname) : pathname;
+    if (!page) return;
+    const referrer = source(headers.get('referer'), options);
     dataset.writeDataPoint({
-      indexes: [pathname],
+      indexes: [page],
       blobs: [referrer, request.cf?.country || 'XX', device(ua)],
       doubles: [referrer === 'internal' ? 0 : 1],
     });

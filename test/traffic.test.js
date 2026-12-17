@@ -51,6 +51,25 @@ test('a Worker can use its own binding and internal hosts', () => {
   assert.deepEqual(events, [{ indexes: ['/start/'], blobs: ['internal', 'XX', 'desktop'], doubles: [0] }]);
 });
 
+test('Pages supports custom bindings, multiple hosts, filters and grouped paths', async () => {
+  const handler = track({
+    hostname: ['example.org', 'docs.example.org'],
+    binding: 'COUNTS',
+    filter: request => !request.headers.has('X-Monitor'),
+    page: path => path.startsWith('/account/') ? null : path.replace(/^\/posts\/\d+/, '/posts/:id'),
+  });
+  const events = [];
+  const env = { COUNTS: { writeDataPoint: event => events.push(event) } };
+  const next = () => new Response('ok', { headers: { 'content-type': 'text/html' } });
+  for (const [path, headers] of [['/posts/42', {}], ['/account/42', {}], ['/', { 'X-Monitor': '1' }]]) {
+    const request = new Request('https://docs.example.org' + path, {
+      headers: { accept: 'text/html', referer: 'https://example.org/', 'user-agent': 'Mozilla/5.0', ...headers },
+    });
+    assert.equal(await (await handler({ request, env, next })).text(), 'ok');
+  }
+  assert.deepEqual(events, [{ indexes: ['/posts/:id'], blobs: ['internal', 'XX', 'desktop'], doubles: [0] }]);
+});
+
 test('a failed analytics write leaves the page readable', async t => {
   t.mock.method(console, 'warn', () => {});
   const request = new Request('https://www.example.org/', {

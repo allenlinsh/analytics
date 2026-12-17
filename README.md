@@ -2,9 +2,9 @@
 
 Count page loads on Cloudflare Pages and Workers. Writes go straight to Workers Analytics Engine. No browser script, cookies, or runtime dependencies.
 
-<img src="https://raw.githubusercontent.com/allenlinsh/analytics/main/examples/preview.gif" width="596" alt="A terminal cycles through sample traffic by page, referrer, country, and device.">
+<img src="https://raw.githubusercontent.com/allenlinsh/analytics/main/examples/preview.gif" width="596" alt="Running cf-traffic --demo shows arrivals and page loads by page, referrer, country, and device.">
 
-Run `npm run demo` from a checkout to see the sample report offline.
+Run `npm run demo` from a checkout or `npx cf-traffic --demo` after installing. Both use the live report format with offline sample data.
 
 ## Setup
 
@@ -52,6 +52,23 @@ export default {
   },
 };
 ```
+
+## Customization
+
+Both entry points accept the same options. Use an array for multiple production hosts. Requests from other hosts are ignored. The listed hosts count as internal referrers.
+
+```js
+const options = {
+  hostname: ['example.org', 'docs.example.org'],
+  filter: request => !request.headers.has('X-Monitor'),
+  page(path) {
+    if (path.startsWith('/account/')) return null;
+    return path.replace(/^\/posts\/\d+/, '/posts/:id');
+  },
+};
+```
+
+`filter(request, response)` runs after the built-in checks. Return `false` to skip the request. `page(pathname)` returns the label to store or `null` to skip the page. Both callbacks are synchronous.
 
 ## Report
 

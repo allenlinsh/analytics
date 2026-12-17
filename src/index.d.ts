@@ -1,6 +1,8 @@
 export interface Options {
-  hostname: string;
+  hostname: string | readonly string[];
   internalHosts?: readonly string[];
+  filter?: (request: Request, response: Response) => boolean;
+  page?: (pathname: string) => string | null;
 }
 
 interface Dataset {
