@@ -1,0 +1,17 @@
+{
+  "name": "@allenlinsh/analytics",
+  "version": "0.1.0",
+  "description": "Server-side page load counts for Cloudflare Pages and Workers.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "bin": { "cf-traffic": "./src/cli.js" },
+  "files": ["src"],
+  "scripts": { "test": "node --test", "demo": "node examples/demo.js" },
+  "engines": { "node": ">=22" },
+  "repository": "github:allenlinsh/analytics"
+}
