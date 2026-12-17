@@ -2,9 +2,9 @@
 
 Count page loads on Cloudflare Pages and Workers. Writes go straight to Workers Analytics Engine. No browser script, cookies, or runtime dependencies.
 
-<img src="https://raw.githubusercontent.com/allenlinsh/analytics/main/examples/preview.gif" width="596" alt="Running cf-traffic --demo shows arrivals and page loads by page, referrer, country, and device.">
+<img src="https://raw.githubusercontent.com/allenlinsh/analytics/main/examples/preview.gif" width="596" alt="Running cf-traffic example_visits shows arrivals and page loads by page, referrer, country, and device.">
 
-Run `npm run demo` from a checkout or `npx cf-traffic --demo` after installing. Both use the live report format with offline sample data.
+The recording shows `cf-traffic example_visits` with sample data.
 
 ## Setup
 
@@ -55,18 +55,10 @@ export default {
 
 ## Customization
 
-Both entry points accept the same options. Use an array for multiple production hosts. Requests from other hosts are ignored. The listed hosts count as internal referrers.
+Use an array for multiple production hosts. Requests from other hosts are ignored. The listed hosts count as internal referrers.
 
-```js
-const options = {
-  hostname: ['example.org', 'docs.example.org'],
-  filter: request => !request.headers.has('X-Monitor'),
-  page(path) {
-    if (path.startsWith('/account/')) return null;
-    return path.replace(/^\/posts\/\d+/, '/posts/:id');
-  },
-};
-```
+- [Pages middleware](examples/pages/functions/_middleware.js) uses a binding named `COUNTS`, groups post IDs, and skips monitoring requests. Its [route file](examples/pages/public/_routes.json) limits which pages run the function.
+- [Worker](examples/worker.js) tracks two domains and skips private pages.
 
 `filter(request, response)` runs after the built-in checks. Return `false` to skip the request. `page(pathname)` returns the label to store or `null` to skip the page. Both callbacks are synchronous.
 

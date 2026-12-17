@@ -5,7 +5,7 @@ import { breakdown, dimensions, summary } from './report.js';
 const [dataset, period = '24'] = process.argv.slice(2);
 const hours = Number(period);
 if (dataset === '--help') {
-  console.log('cf-traffic <dataset> [hours]\ncf-traffic --demo');
+  console.log('cf-traffic <dataset> [hours]');
   process.exit(0);
 }
 
@@ -40,7 +40,7 @@ async function query() {
   return (await response.json()).data;
 }
 
-const data = dataset === '--demo' ? (await import('./sample.js')).default : await query();
+const data = await query();
 console.log(summary(data, hours));
 if (data.length) {
   for (const key of dimensions) console.log('\n' + breakdown(data, key));
